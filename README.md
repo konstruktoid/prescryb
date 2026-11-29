@@ -287,6 +287,13 @@ Indexing stops at 5000 chunks overall, whichever files that spans, so a few
 very large documents cannot exhaust memory on their own. Both tools'
 `truncated` field is `true` if either cap left content out of the index.
 
+Hidden text is not detected. PDF text is taken from `pypdf` without rendering
+the page, and Markdown and text files are indexed as raw source, so text a
+reader would not see (invisible, tiny or background-coloured text in a PDF, or
+an HTML comment in Markdown) is indexed and can reach the connected model.
+Treat a document from outside your organisation as untrusted: check what its
+extracted text contains before adding it to `LOCAL_DOCS_DIR`.
+
 ### Requirements
 
 - `uv sync` installs `sentence-transformers` and `pypdf`; this pulls in
