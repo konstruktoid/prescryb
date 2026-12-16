@@ -196,7 +196,7 @@ def test_lookup_cce_warns_when_rhel_release_has_no_list(
     _fake_cce(monkeypatch)
     result = asyncio.run(server.lookup_cce("almalinux10"))
     assert result["available"] is False
-    assert "RHEL 10" in result["warning"]
+    assert "rhel10" in result["warning"]
 
 
 def test_lookup_cce_does_not_warn_for_other_lists(

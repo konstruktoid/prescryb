@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from prescryb import cce
 from prescryb.models import CCERef
 
@@ -164,10 +166,21 @@ def test_missing_rhel_warning_names_the_release_without_a_list() -> None:
     for hint in ("rhel10", "RHEL 10.2", "almalinux10", "Rocky Linux 10"):
         warning = cce.missing_rhel_warning(hint, targets)
         assert warning is not None, hint
-        assert "RHEL 10" in warning
+        assert "rhel10" in warning
+        assert cce.CCE_REPO in warning
 
 
 def test_missing_rhel_warning_ignores_listed_and_other_platforms() -> None:
     targets = ["rhel7", "rhel8"]
     assert cce.missing_rhel_warning("rhel8", targets) is None
     assert cce.missing_rhel_warning("ubuntu 26.04", targets) is None
+
+
+def test_missing_rhel_warning_ignores_case_of_listed_names() -> None:
+    assert cce.missing_rhel_warning("almalinux10", ["RHEL10", "rhel8"]) is None
+
+
+def test_missing_rhel_warning_handles_long_input_quickly() -> None:
+    start = time.perf_counter()
+    assert cce.missing_rhel_warning("rhel" * 50_000, ["rhel8"]) is None
+    assert time.perf_counter() - start < 1

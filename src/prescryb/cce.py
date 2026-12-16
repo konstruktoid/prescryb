@@ -41,7 +41,8 @@ _SLES_TITLE_KEY = "Name"
 
 # NIST last updated these lists in October 2020 (https://ncp.nist.gov/cce).
 _OUTDATED_RHEL_TARGETS = frozenset({"rhel6", "rhel7", "rhel8"})
-_RHEL_FAMILY_HINT = re.compile(r"(?:rhel|red\s*hat|alma|rocky)\D*(\d+)")
+# The gap is bounded so that long input cannot make the search slow.
+_RHEL_FAMILY_HINT = re.compile(r"(?:rhel|red\s?hat|alma|rocky)\D{0,40}(\d{1,3})")
 
 
 def _clean(value: object) -> str:
@@ -89,12 +90,18 @@ def outdated_warning(target: str) -> str | None:
 
 
 def missing_rhel_warning(hint: str, targets: list[str]) -> str | None:
-    """Warn when `hint` names a RHEL-family release that has no CCE list."""
+    """Warn when `hint` names a RHEL-family release not listed in `targets`.
+
+    Only says what is missing from CCE_REPO, not what exists elsewhere.
+    """
     match = _RHEL_FAMILY_HINT.search(hint.lower())
-    if match is None or f"rhel{match.group(1)}" in targets:
+    if match is None:
+        return None
+    name = f"rhel{match.group(1)}"
+    if name in {_normalize_hint(target) for target in targets}:
         return None
     return (
-        f"There is no CCE list for RHEL {match.group(1)} or its derivatives. Do "
+        f"{CCE_REPO} has no list named {name} for this RHEL-family release. Do "
         f"not substitute an older list such as rhel8: its values can differ from "
         f"the guidance for this release."
     )
