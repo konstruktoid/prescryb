@@ -8,7 +8,7 @@ from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 from prescryb import server
-from prescryb.models import ComplianceRef, CVEMatch, Package, SystemInfo
+from prescryb.models import CCERef, ComplianceRef, CVEMatch, Package, SystemInfo
 
 if TYPE_CHECKING:
     import pytest
@@ -168,3 +168,40 @@ def test_generate_playbook_builds_cve_and_compliance_findings(
 
     assert "CVE-2024-0001" in output
     assert "konstruktoid.hardening.ssh" in output
+
+
+def _fake_cce(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def list_targets() -> list[str]:
+        return ["SLES15-DISA-STIG", "rhel7", "rhel8"]
+
+    async def fetch_target(target: str) -> list[CCERef]:
+        return [CCERef(cce_id="CCE-1", title="Password age", target=target)]
+
+    monkeypatch.setattr(server.cce, "list_targets", list_targets)
+    monkeypatch.setattr(server.cce, "fetch_target", fetch_target)
+
+
+def test_lookup_cce_warns_about_outdated_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_cce(monkeypatch)
+    summary = asyncio.run(server.lookup_cce("rhel8"))
+    search = asyncio.run(server.lookup_cce("rhel8", keyword="password"))
+    assert "October 2020" in summary["warning"]
+    assert "October 2020" in search["warning"]
+    assert search["total_matches"] == 1
+
+
+def test_lookup_cce_warns_when_rhel_release_has_no_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fake_cce(monkeypatch)
+    result = asyncio.run(server.lookup_cce("almalinux10"))
+    assert result["available"] is False
+    assert "RHEL 10" in result["warning"]
+
+
+def test_lookup_cce_does_not_warn_for_other_lists(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _fake_cce(monkeypatch)
+    result = asyncio.run(server.lookup_cce("SLES15-DISA-STIG", keyword="password"))
+    assert "warning" not in result

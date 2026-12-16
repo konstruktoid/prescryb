@@ -39,6 +39,10 @@ _USGCB_ID_KEY = "CCE ID v5"
 _SLES_ID_KEY = "CCE"
 _SLES_TITLE_KEY = "Name"
 
+# NIST last updated these lists in October 2020 (https://ncp.nist.gov/cce).
+_OUTDATED_RHEL_TARGETS = frozenset({"rhel6", "rhel7", "rhel8"})
+_RHEL_FAMILY_HINT = re.compile(r"(?:rhel|red\s*hat|alma|rocky)\D*(\d+)")
+
 
 def _clean(value: object) -> str:
     if value is None:
@@ -69,6 +73,30 @@ def unsupported_reason(target: str) -> str:
         f"{target}.json in {CCE_REPO} lost its column headers in the upstream "
         f"Excel-to-JSON conversion and can't be reliably parsed - see "
         f"{_repo_file_url(target)} directly."
+    )
+
+
+def outdated_warning(target: str) -> str | None:
+    """Warn that `target`'s list is too old to use as a current baseline."""
+    if target not in _OUTDATED_RHEL_TARGETS:
+        return None
+    return (
+        f"NIST last updated the {target} CCE list in October 2020. Some of its "
+        f"values differ from current guidance, so do not use them as a baseline "
+        f"for RHEL 9, RHEL 10 or their derivatives. Check each value against the "
+        f"current CIS Benchmark or DISA STIG for the host's release."
+    )
+
+
+def missing_rhel_warning(hint: str, targets: list[str]) -> str | None:
+    """Warn when `hint` names a RHEL-family release that has no CCE list."""
+    match = _RHEL_FAMILY_HINT.search(hint.lower())
+    if match is None or f"rhel{match.group(1)}" in targets:
+        return None
+    return (
+        f"There is no CCE list for RHEL {match.group(1)} or its derivatives. Do "
+        f"not substitute an older list such as rhel8: its values can differ from "
+        f"the guidance for this release."
     )
 
 

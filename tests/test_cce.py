@@ -148,3 +148,26 @@ def test_search_by_keyword_matches_across_fields() -> None:
 def test_search_without_filters_returns_all_entries() -> None:
     entries = [_ref(cce_id="CCE-1"), _ref(cce_id="CCE-2")]
     assert cce.search(entries) == entries
+
+
+def test_outdated_warning_covers_old_rhel_lists_only() -> None:
+    warning = cce.outdated_warning("rhel8")
+    assert warning is not None
+    assert "October 2020" in warning
+    assert "RHEL 10" in warning
+    assert cce.outdated_warning("SLES15-DISA-STIG") is None
+    assert cce.outdated_warning("firefox") is None
+
+
+def test_missing_rhel_warning_names_the_release_without_a_list() -> None:
+    targets = ["rhel7", "rhel8"]
+    for hint in ("rhel10", "RHEL 10.2", "almalinux10", "Rocky Linux 10"):
+        warning = cce.missing_rhel_warning(hint, targets)
+        assert warning is not None, hint
+        assert "RHEL 10" in warning
+
+
+def test_missing_rhel_warning_ignores_listed_and_other_platforms() -> None:
+    targets = ["rhel7", "rhel8"]
+    assert cce.missing_rhel_warning("rhel8", targets) is None
+    assert cce.missing_rhel_warning("ubuntu 26.04", targets) is None
