@@ -163,7 +163,15 @@ def test_outdated_warning_covers_old_rhel_lists_only() -> None:
 
 def test_missing_rhel_warning_names_the_release_without_a_list() -> None:
     targets = ["rhel7", "rhel8"]
-    for hint in ("rhel10", "RHEL 10.2", "almalinux10", "Rocky Linux 10"):
+    for hint in (
+        "rhel10",
+        "RHEL 10.2",
+        "almalinux10",
+        "AlmaLinux OS 10",
+        "Rocky Linux 10",
+        "Red  Hat 10",
+        "Red Hat Enterprise Linux Server release 10.2",
+    ):
         warning = cce.missing_rhel_warning(hint, targets)
         assert warning is not None, hint
         assert "rhel10" in warning
@@ -176,11 +184,21 @@ def test_missing_rhel_warning_ignores_listed_and_other_platforms() -> None:
     assert cce.missing_rhel_warning("ubuntu 26.04", targets) is None
 
 
+def test_missing_rhel_warning_is_silent_when_the_release_is_unclear() -> None:
+    for hint in ("RHEL x86_64 10", "rhel", "rhel 2026"):
+        assert cce.missing_rhel_warning(hint, ["rhel8"]) is None, hint
+
+
+def test_outdated_warning_ignores_case_of_list_name() -> None:
+    assert cce.outdated_warning("RHEL8") is not None
+
+
 def test_missing_rhel_warning_ignores_case_of_listed_names() -> None:
     assert cce.missing_rhel_warning("almalinux10", ["RHEL10", "rhel8"]) is None
 
 
 def test_missing_rhel_warning_handles_long_input_quickly() -> None:
     start = time.perf_counter()
-    assert cce.missing_rhel_warning("rhel" * 50_000, ["rhel8"]) is None
+    for text in ("rhel", "rhel linux ", "red ", "rhel" + " " * 50):
+        assert cce.missing_rhel_warning(text * 50_000, ["rhel8"]) is None
     assert time.perf_counter() - start < 1

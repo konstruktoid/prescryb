@@ -41,8 +41,14 @@ _SLES_TITLE_KEY = "Name"
 
 # NIST last updated these lists in October 2020 (https://ncp.nist.gov/cce).
 _OUTDATED_RHEL_TARGETS = frozenset({"rhel6", "rhel7", "rhel8"})
-# The gap is bounded so that long input cannot make the search slow.
-_RHEL_FAMILY_HINT = re.compile(r"(?:rhel|red\s?hat|alma|rocky)\D{0,40}(\d{1,3})")
+# Only words that belong in a release name may come before the version, so that
+# "RHEL x86_64 10" gives no match instead of RHEL 86. Repeats are bounded so that
+# long input cannot make the search slow.
+_RHEL_FAMILY_HINT = re.compile(
+    r"(?:rhel|red[\s_-]{0,10}hat|alma|rocky)"
+    r"(?:[\s_-]{0,10}(?:enterprise|linux|os|server|release|version)){0,5}"
+    r"[\s:_-]{0,10}(\d{1,2})(?!\d)"
+)
 
 
 def _clean(value: object) -> str:
@@ -79,7 +85,7 @@ def unsupported_reason(target: str) -> str:
 
 def outdated_warning(target: str) -> str | None:
     """Warn that `target`'s list is too old to use as a current baseline."""
-    if target not in _OUTDATED_RHEL_TARGETS:
+    if _normalize_hint(target) not in _OUTDATED_RHEL_TARGETS:
         return None
     return (
         f"NIST last updated the {target} CCE list in October 2020. Some of its "
