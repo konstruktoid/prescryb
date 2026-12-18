@@ -216,15 +216,18 @@ def _match_targets(hint: str, targets: list[str]) -> list[str]:
     ]
 
 
-async def resolve_target(hint: str) -> tuple[str | None, list[str]]:
+async def resolve_target(
+    hint: str, targets: list[str] | None = None
+) -> tuple[str | None, list[str]]:
     """Resolve free text (e.g. 'rhel8', 'sles15') to one cce-web target.
 
     Returns (target, candidates). `target` is None unless exactly one target
     matches - ambiguous or absent matches are surfaced via `candidates`
     (the partial matches, or every published target if none matched at all)
-    rather than guessing.
+    rather than guessing. Pass `targets` to reuse an already fetched list.
     """
-    targets = await list_targets()
+    if targets is None:
+        targets = await list_targets()
     matches = _match_targets(hint, targets)
     if len(matches) == 1:
         return matches[0], []

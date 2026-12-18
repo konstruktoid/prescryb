@@ -206,6 +206,19 @@ def test_lookup_cce_warns_about_unsupported_outdated_list(
     assert "older than the rhel8 list" in result["warning"]
 
 
+def test_lookup_cce_no_missing_warning_when_partial_matches_omit_rhel_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def list_targets() -> list[str]:
+        return ["ie7", "ie8", "rhel8"]
+
+    monkeypatch.setattr(server.cce, "list_targets", list_targets)
+    result = asyncio.run(server.lookup_cce("AlmaLinux 8 ie7 ie8"))
+    assert result["available"] is False
+    assert result["candidates"] == ["ie7", "ie8"]
+    assert "warning" not in result
+
+
 def test_lookup_cce_warns_when_rhel_release_has_no_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
