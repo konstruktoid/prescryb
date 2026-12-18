@@ -39,8 +39,10 @@ _USGCB_ID_KEY = "CCE ID v5"
 _SLES_ID_KEY = "CCE"
 _SLES_TITLE_KEY = "Name"
 
+_OUTDATED_RHEL_TARGET = re.compile(r"rhel(\d{1,2})")
+_NEWEST_OUTDATED_RHEL = 8
 # NIST last updated these lists in October 2020 (https://ncp.nist.gov/cce).
-_OUTDATED_RHEL_TARGETS = frozenset({"rhel6", "rhel7", "rhel8"})
+_OCT_2020_RHEL = frozenset({6, 7, 8})
 # Only words that belong in a release name may come before the version, so that
 # "RHEL x86_64 10" gives no match instead of RHEL 86. Repeats are bounded so that
 # long input cannot make the search slow.
@@ -85,10 +87,18 @@ def unsupported_reason(target: str) -> str:
 
 def outdated_warning(target: str) -> str | None:
     """Warn that `target`'s list is too old to use as a current baseline."""
-    if _normalize_hint(target) not in _OUTDATED_RHEL_TARGETS:
+    match = _OUTDATED_RHEL_TARGET.fullmatch(_normalize_hint(target))
+    if match is None or int(match.group(1)) > _NEWEST_OUTDATED_RHEL:
         return None
+    if int(match.group(1)) in _OCT_2020_RHEL:
+        age = f"NIST last updated the {target} CCE list in October 2020."
+    else:
+        age = (
+            f"The {target} CCE list is older than the rhel8 list, which NIST "
+            f"last updated in October 2020."
+        )
     return (
-        f"NIST last updated the {target} CCE list in October 2020. Some of its "
+        f"{age} Some of its "
         f"values differ from current guidance, so do not use them as a baseline "
         f"for RHEL 9, RHEL 10 or their derivatives. Check each value against the "
         f"current CIS Benchmark or DISA STIG for the host's release."

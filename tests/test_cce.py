@@ -161,6 +161,16 @@ def test_outdated_warning_covers_old_rhel_lists_only() -> None:
     assert cce.outdated_warning("firefox") is None
 
 
+def test_outdated_warning_covers_every_rhel_list_up_to_rhel8() -> None:
+    for target in ("rhel4", "rhel5", "RHEL6", "rhel7", "rhel8"):
+        assert cce.outdated_warning(target) is not None, target
+    older = cce.outdated_warning("rhel5")
+    assert older is not None
+    assert "older than the rhel8 list" in older
+    for target in ("rhel9", "rhel10", "rhel", "rhel8-extra"):
+        assert cce.outdated_warning(target) is None, target
+
+
 def test_missing_rhel_warning_names_the_release_without_a_list() -> None:
     targets = ["rhel7", "rhel8"]
     for hint in (

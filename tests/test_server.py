@@ -190,6 +190,22 @@ def test_lookup_cce_warns_about_outdated_list(monkeypatch: pytest.MonkeyPatch) -
     assert search["total_matches"] == 1
 
 
+def test_lookup_cce_warns_about_unsupported_outdated_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def list_targets() -> list[str]:
+        return ["rhel5", "rhel8"]
+
+    async def fetch_target(_target: str) -> None:
+        return None
+
+    monkeypatch.setattr(server.cce, "list_targets", list_targets)
+    monkeypatch.setattr(server.cce, "fetch_target", fetch_target)
+    result = asyncio.run(server.lookup_cce("rhel5"))
+    assert result["available"] is False
+    assert "older than the rhel8 list" in result["warning"]
+
+
 def test_lookup_cce_warns_when_rhel_release_has_no_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

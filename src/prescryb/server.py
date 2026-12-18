@@ -291,6 +291,7 @@ async def lookup_cce(
         return {
             "target": target_name,
             "available": False,
+            **warning,
             "note": cce.unsupported_reason(target_name),
         }
 
