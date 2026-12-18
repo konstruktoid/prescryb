@@ -39,6 +39,19 @@ _USGCB_ID_KEY = "CCE ID v5"
 _SLES_ID_KEY = "CCE"
 _SLES_TITLE_KEY = "Name"
 
+_OUTDATED_RHEL_TARGET = re.compile(r"rhel(\d{1,2})")
+_NEWEST_OUTDATED_RHEL = 8
+# NIST last updated these lists in October 2020 (https://ncp.nist.gov/cce).
+_OCT_2020_RHEL = frozenset({6, 7, 8})
+# Only words that belong in a release name may come before the version, so that
+# "RHEL x86_64 10" gives no match instead of RHEL 86. Repeats are bounded so that
+# long input cannot make the search slow.
+_RHEL_FAMILY_HINT = re.compile(
+    r"(?:rhel|red[\s_-]{0,10}hat|alma|rocky)"
+    r"(?:[\s_-]{0,10}(?:enterprise|linux|os|server|workstation|desktop|release|version)){0,5}"
+    r"[\s:_-]{0,10}(\d{1,2})(?!\d)"
+)
+
 
 def _clean(value: object) -> str:
     if value is None:
@@ -69,6 +82,44 @@ def unsupported_reason(target: str) -> str:
         f"{target}.json in {CCE_REPO} lost its column headers in the upstream "
         f"Excel-to-JSON conversion and can't be reliably parsed - see "
         f"{_repo_file_url(target)} directly."
+    )
+
+
+def outdated_warning(target: str) -> str | None:
+    """Warn that `target`'s list is too old to use as a current baseline."""
+    match = _OUTDATED_RHEL_TARGET.fullmatch(_normalize_hint(target))
+    if match is None or int(match.group(1)) > _NEWEST_OUTDATED_RHEL:
+        return None
+    if int(match.group(1)) in _OCT_2020_RHEL:
+        age = f"NIST last updated the {target} CCE list in October 2020."
+    else:
+        age = (
+            f"The {target} CCE list is older than the rhel8 list, which NIST "
+            f"last updated in October 2020."
+        )
+    return (
+        f"{age} Some of its "
+        f"values differ from current guidance, so do not use them as a baseline "
+        f"for RHEL 9, RHEL 10 or their derivatives. Check each value against the "
+        f"current CIS Benchmark or DISA STIG for the host's release."
+    )
+
+
+def missing_rhel_warning(hint: str, targets: list[str]) -> str | None:
+    """Warn when `hint` names a RHEL-family release not listed in `targets`.
+
+    Only says what is missing from CCE_REPO, not what exists elsewhere.
+    """
+    match = _RHEL_FAMILY_HINT.search(hint.lower())
+    if match is None:
+        return None
+    name = f"rhel{match.group(1)}"
+    if name in {_normalize_hint(target) for target in targets}:
+        return None
+    return (
+        f"{CCE_REPO} has no list named {name} for this RHEL-family release. Do "
+        f"not substitute an older list such as rhel8: its values can differ from "
+        f"the guidance for this release."
     )
 
 
@@ -165,15 +216,18 @@ def _match_targets(hint: str, targets: list[str]) -> list[str]:
     ]
 
 
-async def resolve_target(hint: str) -> tuple[str | None, list[str]]:
+async def resolve_target(
+    hint: str, targets: list[str] | None = None
+) -> tuple[str | None, list[str]]:
     """Resolve free text (e.g. 'rhel8', 'sles15') to one cce-web target.
 
     Returns (target, candidates). `target` is None unless exactly one target
     matches - ambiguous or absent matches are surfaced via `candidates`
     (the partial matches, or every published target if none matched at all)
-    rather than guessing.
+    rather than guessing. Pass `targets` to reuse an already fetched list.
     """
-    targets = await list_targets()
+    if targets is None:
+        targets = await list_targets()
     matches = _match_targets(hint, targets)
     if len(matches) == 1:
         return matches[0], []
