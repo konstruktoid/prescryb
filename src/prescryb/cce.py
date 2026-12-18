@@ -48,7 +48,7 @@ _OCT_2020_RHEL = frozenset({6, 7, 8})
 # long input cannot make the search slow.
 _RHEL_FAMILY_HINT = re.compile(
     r"(?:rhel|red[\s_-]{0,10}hat|alma|rocky)"
-    r"(?:[\s_-]{0,10}(?:enterprise|linux|os|server|release|version)){0,5}"
+    r"(?:[\s_-]{0,10}(?:enterprise|linux|os|server|workstation|desktop|release|version)){0,5}"
     r"[\s:_-]{0,10}(\d{1,2})(?!\d)"
 )
 

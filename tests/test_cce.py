@@ -181,6 +181,9 @@ def test_missing_rhel_warning_names_the_release_without_a_list() -> None:
         "Rocky Linux 10",
         "Red  Hat 10",
         "Red Hat Enterprise Linux Server release 10.2",
+        "Red Hat Enterprise Linux Workstation 10",
+        "Red Hat Enterprise Linux Workstation release 10.1",
+        "Red Hat Enterprise Linux Desktop 10",
     ):
         warning = cce.missing_rhel_warning(hint, targets)
         assert warning is not None, hint
