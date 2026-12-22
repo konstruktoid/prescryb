@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 from prescryb import cce
 from prescryb.models import CCERef
 
@@ -148,3 +150,68 @@ def test_search_by_keyword_matches_across_fields() -> None:
 def test_search_without_filters_returns_all_entries() -> None:
     entries = [_ref(cce_id="CCE-1"), _ref(cce_id="CCE-2")]
     assert cce.search(entries) == entries
+
+
+def test_outdated_warning_covers_old_rhel_lists_only() -> None:
+    warning = cce.outdated_warning("rhel8")
+    assert warning is not None
+    assert "October 2020" in warning
+    assert "RHEL 10" in warning
+    assert cce.outdated_warning("SLES15-DISA-STIG") is None
+    assert cce.outdated_warning("firefox") is None
+
+
+def test_outdated_warning_covers_every_rhel_list_up_to_rhel8() -> None:
+    for target in ("rhel4", "rhel5", "RHEL6", "rhel7", "rhel8"):
+        assert cce.outdated_warning(target) is not None, target
+    older = cce.outdated_warning("rhel5")
+    assert older is not None
+    assert "older than the rhel8 list" in older
+    for target in ("rhel9", "rhel10", "rhel", "rhel8-extra"):
+        assert cce.outdated_warning(target) is None, target
+
+
+def test_missing_rhel_warning_names_the_release_without_a_list() -> None:
+    targets = ["rhel7", "rhel8"]
+    for hint in (
+        "rhel10",
+        "RHEL 10.2",
+        "almalinux10",
+        "AlmaLinux OS 10",
+        "Rocky Linux 10",
+        "Red  Hat 10",
+        "Red Hat Enterprise Linux Server release 10.2",
+        "Red Hat Enterprise Linux Workstation 10",
+        "Red Hat Enterprise Linux Workstation release 10.1",
+        "Red Hat Enterprise Linux Desktop 10",
+    ):
+        warning = cce.missing_rhel_warning(hint, targets)
+        assert warning is not None, hint
+        assert "rhel10" in warning
+        assert cce.CCE_REPO in warning
+
+
+def test_missing_rhel_warning_ignores_listed_and_other_platforms() -> None:
+    targets = ["rhel7", "rhel8"]
+    assert cce.missing_rhel_warning("rhel8", targets) is None
+    assert cce.missing_rhel_warning("ubuntu 26.04", targets) is None
+
+
+def test_missing_rhel_warning_is_silent_when_the_release_is_unclear() -> None:
+    for hint in ("RHEL x86_64 10", "rhel", "rhel 2026"):
+        assert cce.missing_rhel_warning(hint, ["rhel8"]) is None, hint
+
+
+def test_outdated_warning_ignores_case_of_list_name() -> None:
+    assert cce.outdated_warning("RHEL8") is not None
+
+
+def test_missing_rhel_warning_ignores_case_of_listed_names() -> None:
+    assert cce.missing_rhel_warning("almalinux10", ["RHEL10", "rhel8"]) is None
+
+
+def test_missing_rhel_warning_handles_long_input_quickly() -> None:
+    start = time.perf_counter()
+    for text in ("rhel", "rhel linux ", "red ", "rhel" + " " * 50):
+        assert cce.missing_rhel_warning(text * 50_000, ["rhel8"]) is None
+    assert time.perf_counter() - start < 1
