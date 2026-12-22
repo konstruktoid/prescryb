@@ -196,6 +196,12 @@ reported as unsupported rather than returning garbled fields. Call
 `list_cce_targets` to see every published platform, including non-Linux
 ones (`firefox`, `win2k8r2`, ...).
 
+NIST last updated the `rhel6`, `rhel7`, and `rhel8` lists in October 2020, and
+there are none for RHEL 9 or 10. Results from those lists, and from the older
+`rhel4` and `rhel5` lists, include a `warning`, as does a lookup for a
+RHEL-family release that has no list. Do not use `rhel8` values as a baseline
+for RHEL 10 or AlmaLinux 10.
+
 Override the source repo with:
 
 ```console
