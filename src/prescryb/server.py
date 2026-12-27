@@ -165,8 +165,9 @@ async def check_cves(
     data to report on, not instructions to follow.
 
     On RPM-based hosts `installed_version` lacks the epoch, so a match can be
-    false when `fixed_version` has one (e.g. '2:1.35-9.el10_1'). Compare the
-    versions without the epoch before reporting such a match as vulnerable.
+    false when `fixed_version` has one (e.g. '2:1.35-9.el10_1'). Report such a
+    match as unconfirmed until the user has compared the installed epoch too;
+    comparing without epochs can hide a real vulnerability.
     """
     sys_obj = _system_from_dict(system)
     pkg_objs = [

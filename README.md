@@ -237,9 +237,10 @@ is static (built into `attack.py`), not fetched live.
 - **RPM epochs are missing.** On RPM-based hosts `inventory_host` returns
   versions without the epoch, so a package that already has the fix is still
   reported if the fixed version has one. For example, an installed `tar`
-  `1.35-11.el10` matches an advisory fixed in `2:1.35-9.el10_1`. Compare the
-  versions without the epoch, or run `dnf updateinfo list --security` on the
-  host, before acting on a match.
+  `1.35-11.el10` matches an advisory fixed in `2:1.35-9.el10_1`. Before acting on
+  such a match or dismissing it, get the full installed version with
+  `rpm -q --qf '%{EPOCHNUM}:%{VERSION}-%{RELEASE}\n' <package>` and compare it
+  with the fixed one, epoch first.
 - **NVD** (`fetch_advisory`) is used only to enrich a CVE you already have
   the ID for. Set `NVD_API_KEY` to raise the (otherwise low) unauthenticated
   rate limit.
