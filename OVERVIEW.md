@@ -44,7 +44,11 @@ would use.
 **Vulnerability matching** takes the packages returned by host inventory
 and checks their versions against a vulnerability database, using
 ecosystem-aware version comparison so that a match reflects the exact
-installed version rather than a name-only correspondence.
+installed version rather than a name-only correspondence. Each match also
+carries an Exploit Prediction Scoring System (EPSS) score, which can be
+fetched separately for vulnerabilities found through another channel. On
+RPM-based hosts the versions lack the epoch, so packages that already have
+the fix can be reported as vulnerable.
 
 **Advisory enrichment** retrieves the current public record for a single,
 already-identified vulnerability, providing description, severity scoring,
