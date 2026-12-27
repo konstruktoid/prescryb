@@ -95,10 +95,13 @@ Claude Desktop (`claude_desktop_config.json`):
 
 `inventory_host` never accepts a password argument. MCP tool-call arguments
 can be logged by clients and are visible to the connected model, so
-credentials must never flow through them. Auth works exactly like running
-`ssh host` yourself:
+credentials must never flow through them. Auth uses the same sources as
+running `ssh host` yourself:
 
-- Host/user/port/identity files are resolved from `~/.ssh/config`.
+- `HostName`, `User` and `IdentityFile` are read from `~/.ssh/config`. Every
+  other option, such as `Port` and `ProxyJump`, is ignored.
+- The port is always the `port` argument, 22 by default. Pass it for a host that
+  listens on another port, even if `~/.ssh/config` has a `Port` line for it.
 - Keys come from an SSH agent or the default identity files.
 - `inventory_host`'s `hostname`/`identity_file` arguments override the
   resolved address/key path directly, for hosts you do not want to add to
@@ -128,7 +131,8 @@ qemu/vm.sh destroy trixie
 
 For a host already reachable via `ssh` (resolved through `~/.ssh/config`,
 an agent key, or the default identity file), specify the hostname
-directly; no port or identity-file configuration is required:
+directly. No identity file has to be passed, and a port only if the host does
+not listen on 22:
 
 > Inventory prod-web-01, check installed packages, find CVEs, and suggest a
 > fix - Ansible if possible, and tell me what compliance controls it maps to.
@@ -145,9 +149,9 @@ molecule converge -s default
 
 Find the `ssh_port`/`ssh_user` from that scenario's `molecule.yml` platform
 entry (e.g. `ssh_port: 22201`, `ssh_user: almalinux` for the `almalinux10`
-platform) and the private key `molecule login` uses to connect - either add
-a `Host` block to `~/.ssh/config`, or skip the file entirely and pass them
-straight to `inventory_host` for a one-off, ephemeral connection:
+platform) and the private key `molecule login` uses to connect. Pass them
+straight to `inventory_host` for a one-off, ephemeral connection. The user and
+key can also come from a `Host` block in `~/.ssh/config`, but the port cannot:
 
 > Inventory 127.0.0.1, port 22201, user almalinux, identity_file
 > /path/to/molecule's/generated/key, check installed packages, find CVEs,
@@ -230,6 +234,13 @@ is static (built into `attack.py`), not fetched live.
   returns a `warning` field flagging thinner-coverage ecosystems, and
   returns nothing (rather than a guess) for distros with no ecosystem
   mapping at all - an empty result there means "not checked," not "clean."
+- **RPM epochs are missing.** On RPM-based hosts `inventory_host` returns
+  versions without the epoch, so a package that already has the fix is still
+  reported if the fixed version has one. For example, an installed `tar`
+  `1.35-11.el10` matches an advisory fixed in `2:1.35-9.el10_1`. Before acting on
+  such a match or dismissing it, get the full installed version with
+  `rpm -q --qf '%{EPOCHNUM}:%{VERSION}-%{RELEASE}\n' <package>` and compare it
+  with the fixed one, epoch first.
 - **NVD** (`fetch_advisory`) is used only to enrich a CVE you already have
   the ID for. Set `NVD_API_KEY` to raise the (otherwise low) unauthenticated
   rate limit.
@@ -335,7 +346,8 @@ Review it - `ansible-playbook --syntax-check`, then `--check --diff` - before
 running it anywhere.
 
 Package-upgrade tasks use the module for the target's package manager
-(`ansible.builtin.apt`/`dnf`/`zypper`/`community.general.apk`). Version pins
+(`ansible.builtin.apt`, `ansible.builtin.dnf`, `community.general.zypper`,
+`community.general.apk` or `community.general.pacman`). Version pins
 are only applied where the module supports them; Arch/pacman targets get
 `state: latest` since pacman does not support the same pinning syntax.
 
@@ -368,7 +380,7 @@ uv run ty check
 uv run pytest
 ```
 
-`ruff`/`ty` apply to `tests/` as well as `src/`; `tests/per-file-ignores` in
+`ruff`/`ty` apply to `tests/` as well as `src/`; `per-file-ignores` in
 `pyproject.toml` only relaxes docstring (`D103`), `assert` (`S101`), and
 private-member-access (`SLF001`) rules there, since those are normal in test
 code.

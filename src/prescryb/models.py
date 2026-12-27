@@ -39,7 +39,7 @@ class CVEMatch:
     cvss_vector: str | None
     summary: str
     references: list[str] = field(default_factory=list)
-    source: str = "osv"  # "osv" | "nvd"
+    source: str = "osv"  # the only matching source
     epss_score: float | None = None  # probability of exploitation in the next 30 days
     epss_percentile: float | None = None  # rank vs. all other scored CVEs
 
