@@ -177,8 +177,9 @@ export HARDENING_COLLECTION_REPO=owner/repo
 
 Set `GITHUB_TOKEN` to raise the (otherwise low) unauthenticated GitHub API
 rate limit. If a role is not found in the repo, `map_compliance` still
-returns the topic/framework/role name so you know what to install
-(`ansible-galaxy collection install konstruktoid.hardening`).
+returns the topic/framework/role name so you know what to install. See the
+[installation instructions](https://github.com/konstruktoid/ansible-collection-hardening#installation)
+of `konstruktoid.hardening`.
 
 ## CCE lookup
 
