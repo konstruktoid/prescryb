@@ -169,8 +169,9 @@ async def map_finding(area: str) -> list[ComplianceRef]:
                         f"konstruktoid.hardening role '{role}' found at {role_path}"
                         if role_path
                         else f"konstruktoid.hardening role '{role}' not found in "
-                        f"{_COLLECTION_REPO}; install via "
-                        "`ansible-galaxy collection install konstruktoid.hardening`."
+                        f"{_COLLECTION_REPO}; see "
+                        f"https://github.com/{_DEFAULT_COLLECTION_REPO}#installation "
+                        "to install it."
                     ),
                 )
             )
